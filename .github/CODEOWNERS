@@ -1,0 +1,4 @@
+# Global fallback — every file in todo-api is owned by @ozinkovskyi.
+# AntAtlas ingests this file and surfaces the owner on the Freshness
+# dashboard's "Team owner" column for any doc matched to this repo.
+* @ozinkovskyi
