@@ -42,6 +42,17 @@ paths:
                 $ref: '#/components/schemas/Todo'
         '400':
           description: Invalid request body
+  /api/todos/stats:
+    get:
+      summary: Completion summary across all todos
+      operationId: getTodoStats
+      responses:
+        '200':
+          description: Aggregate completion statistics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TodoStats'
   /api/todos/{id}:
     parameters:
       - in: path
@@ -127,3 +138,20 @@ components:
           minLength: 1
         completed:
           type: boolean
+    TodoStats:
+      type: object
+      required: [total, completed, pending, completionRate]
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        completed:
+          type: integer
+          minimum: 0
+        pending:
+          type: integer
+          minimum: 0
+        completionRate:
+          type: number
+          minimum: 0
+          maximum: 1

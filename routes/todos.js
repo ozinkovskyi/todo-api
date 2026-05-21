@@ -26,6 +26,18 @@ router.get('/', (_req, res) => {
   res.json({ items, count: items.length });
 });
 
+// GET /api/todos/stats — completion summary across all todos.
+// MUST be registered BEFORE the /:id route, otherwise Express matches
+// "stats" as the :id path param and returns 404.
+router.get('/stats', (_req, res) => {
+  const items = [...todos.values()];
+  const total = items.length;
+  const completed = items.filter((t) => t.completed).length;
+  const pending = total - completed;
+  const completionRate = total === 0 ? 0 : completed / total;
+  res.json({ total, completed, pending, completionRate });
+});
+
 // GET /api/todos/:id
 router.get('/:id', (req, res) => {
   const todo = todos.get(req.params.id);
