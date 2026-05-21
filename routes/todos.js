@@ -6,23 +6,46 @@ const router = Router();
 // In-memory store — fine for demo. Restarts wipe state.
 const todos = new Map();
 
+// Priority levels (lowest → highest). "critical" is for items that block
+// other work and should be surfaced at the top of any UI.
+const PRIORITIES = ['low', 'normal', 'high', 'critical'];
+const DEFAULT_PRIORITY = 'normal';
+
+function isValidPriority(value) {
+  return typeof value === 'string' && PRIORITIES.includes(value);
+}
+
 // Seed two items so GET /api/todos returns something on first hit.
-const seed = (title) => {
+const seed = (title, priority = DEFAULT_PRIORITY) => {
   const id = randomUUID();
   todos.set(id, {
     id,
     title,
     completed: false,
+    priority,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   });
 };
 seed('Buy groceries');
-seed('Read AntAtlas docs');
+seed('Read AntAtlas docs', 'high');
 
-// GET /api/todos
-router.get('/', (_req, res) => {
-  const items = [...todos.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+// GET /api/todos?priority=critical
+//
+// Optional `priority` query param filters by exact priority level. Omitted
+// → returns all todos. Unknown value → 400.
+router.get('/', (req, res) => {
+  const { priority } = req.query;
+  if (priority !== undefined && !isValidPriority(priority)) {
+    return res.status(400).json({
+      error: `priority must be one of: ${PRIORITIES.join(', ')}`,
+    });
+  }
+  let items = [...todos.values()];
+  if (priority !== undefined) {
+    items = items.filter((t) => t.priority === priority);
+  }
+  items.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   res.json({ items, count: items.length });
 });
 
@@ -47,15 +70,21 @@ router.get('/:id', (req, res) => {
 
 // POST /api/todos
 router.post('/', (req, res) => {
-  const { title, completed } = req.body ?? {};
+  const { title, completed, priority } = req.body ?? {};
   if (typeof title !== 'string' || title.trim().length === 0) {
     return res.status(400).json({ error: 'title is required and must be a non-empty string' });
+  }
+  if (priority !== undefined && !isValidPriority(priority)) {
+    return res.status(400).json({
+      error: `priority must be one of: ${PRIORITIES.join(', ')}`,
+    });
   }
   const now = new Date().toISOString();
   const todo = {
     id: randomUUID(),
     title: title.trim(),
     completed: Boolean(completed),
+    priority: priority ?? DEFAULT_PRIORITY,
     createdAt: now,
     updatedAt: now,
   };
@@ -68,15 +97,21 @@ router.put('/:id', (req, res) => {
   const existing = todos.get(req.params.id);
   if (!existing) return res.status(404).json({ error: 'Todo not found' });
 
-  const { title, completed } = req.body ?? {};
+  const { title, completed, priority } = req.body ?? {};
   if (title !== undefined && (typeof title !== 'string' || title.trim().length === 0)) {
     return res.status(400).json({ error: 'title must be a non-empty string' });
+  }
+  if (priority !== undefined && !isValidPriority(priority)) {
+    return res.status(400).json({
+      error: `priority must be one of: ${PRIORITIES.join(', ')}`,
+    });
   }
 
   const updated = {
     ...existing,
     title: title !== undefined ? title.trim() : existing.title,
     completed: completed !== undefined ? Boolean(completed) : existing.completed,
+    priority: priority !== undefined ? priority : existing.priority,
     updatedAt: new Date().toISOString(),
   };
   todos.set(updated.id, updated);

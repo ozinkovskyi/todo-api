@@ -8,8 +8,15 @@ servers:
 paths:
   /api/todos:
     get:
-      summary: List all todos
+      summary: List all todos, optionally filtered by priority
       operationId: listTodos
+      parameters:
+        - in: query
+          name: priority
+          required: false
+          description: Filter results to todos of exactly this priority level.
+          schema:
+            $ref: '#/components/schemas/Priority'
       responses:
         '200':
           description: Array of todos
@@ -24,6 +31,8 @@ paths:
                       $ref: '#/components/schemas/Todo'
                   count:
                     type: integer
+        '400':
+          description: Invalid priority value
     post:
       summary: Create a todo
       operationId: createTodo
@@ -103,9 +112,15 @@ paths:
           description: Todo not found
 components:
   schemas:
+    Priority:
+      type: string
+      enum: [low, normal, high, critical]
+      description: |
+        Priority level for a todo. "critical" is reserved for items that
+        block other work and should be surfaced first.
     Todo:
       type: object
-      required: [id, title, completed, createdAt, updatedAt]
+      required: [id, title, completed, priority, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -114,6 +129,8 @@ components:
           type: string
         completed:
           type: boolean
+        priority:
+          $ref: '#/components/schemas/Priority'
         createdAt:
           type: string
           format: date-time
@@ -130,6 +147,9 @@ components:
         completed:
           type: boolean
           default: false
+        priority:
+          $ref: '#/components/schemas/Priority'
+          default: normal
     TodoUpdate:
       type: object
       properties:
@@ -138,6 +158,8 @@ components:
           minLength: 1
         completed:
           type: boolean
+        priority:
+          $ref: '#/components/schemas/Priority'
     TodoStats:
       type: object
       required: [total, completed, pending, completionRate]
