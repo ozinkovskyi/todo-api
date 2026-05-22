@@ -15,14 +15,17 @@ Listens on `http://localhost:4000`. Override with `PORT=…`.
 
 ## API
 
-| Method | Path                | Purpose                |
-|--------|---------------------|------------------------|
-| GET    | `/api/todos`        | List all todos         |
-| GET    | `/api/todos/:id`    | Get one todo by id     |
-| POST   | `/api/todos`        | Create a new todo      |
-| PUT    | `/api/todos/:id`    | Update an existing todo|
-| DELETE | `/api/todos/:id`    | Delete a todo          |
-| GET    | `/health`           | Health check           |
+| Method | Path                      | Purpose                              |
+|--------|---------------------------|--------------------------------------|
+| GET    | `/api/todos`              | List all todos (optional `?priority=`) |
+| GET    | `/api/todos/stats`        | Completion summary                   |
+| GET    | `/api/todos/:id`          | Get one todo by id                   |
+| POST   | `/api/todos`              | Create a new todo                    |
+| POST   | `/api/todos/bulk`         | Bulk-create 1-100 todos (atomic)     |
+| PATCH  | `/api/todos/:id/toggle`   | Flip completed state                 |
+| PUT    | `/api/todos/:id`          | Update an existing todo              |
+| DELETE | `/api/todos/:id`          | Delete a todo                        |
+| GET    | `/health`                 | Health check                         |
 
 Full schema: see [`openapi.yaml`](./openapi.yaml).
 
