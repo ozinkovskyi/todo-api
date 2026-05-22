@@ -298,6 +298,26 @@ router.post('/:id/complete', (req, res) => {
   res.json(updated);
 });
 
+// POST /api/todos/:id/uncomplete — explicit "set completed=false". The
+// idempotent mirror of /complete: calling it twice leaves the todo in
+// the same not-completed state. Useful for "Reopen" / "Mark not done"
+// UIs where the client knows the desired end-state and wants to avoid
+// the toggle-double-click race.
+//
+// Returns 200 with the (already-)open todo, 404 when not found.
+router.post('/:id/uncomplete', (req, res) => {
+  const existing = todos.get(req.params.id);
+  if (!existing) return res.status(404).json({ error: 'Todo not found' });
+  if (existing.completed === false) return res.json(existing); // idempotent fast-path
+  const updated = {
+    ...existing,
+    completed: false,
+    updatedAt: new Date().toISOString(),
+  };
+  todos.set(updated.id, updated);
+  res.json(updated);
+});
+
 // PATCH /api/todos/:id/toggle — flip `completed` and bump updatedAt.
 // Idempotent only against the resulting state, not the input: calling
 // twice returns the row to its original `completed` value. Designed for

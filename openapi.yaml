@@ -399,6 +399,32 @@ paths:
                 $ref: '#/components/schemas/Todo'
         '404':
           description: Todo not found
+  /api/todos/{id}/uncomplete:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      summary: Explicitly mark a todo as not completed (idempotent)
+      description: |
+        Sets `completed: false` and bumps `updatedAt`. Mirror of
+        `/complete`: fully idempotent — calling it twice leaves the
+        todo in the same not-completed state. Useful for "Reopen" /
+        "Mark not done" UIs where the client knows the desired state
+        and wants to avoid the toggle-double-click race.
+      operationId: uncompleteTodo
+      responses:
+        '200':
+          description: The (now or already) not-completed todo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Todo'
+        '404':
+          description: Todo not found
   /api/todos/{id}/toggle:
     parameters:
       - in: path
