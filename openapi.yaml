@@ -373,6 +373,32 @@ paths:
           description: Missing or empty title
         '404':
           description: Todo not found
+  /api/todos/{id}/complete:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      summary: Explicitly mark a todo as completed (idempotent)
+      description: |
+        Sets `completed: true` and bumps `updatedAt`. Unlike `/toggle`
+        which flips the state, this is fully idempotent — calling it
+        twice leaves the todo in the same completed state. Useful for
+        "Done" button UIs where the client knows the desired state and
+        wants to avoid the toggle-double-click race.
+      operationId: completeTodo
+      responses:
+        '200':
+          description: The (now or already) completed todo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Todo'
+        '404':
+          description: Todo not found
   /api/todos/{id}/toggle:
     parameters:
       - in: path

@@ -278,6 +278,26 @@ router.patch('/:id/title', (req, res) => {
   res.json(updated);
 });
 
+// POST /api/todos/:id/complete — explicit "set completed=true". Unlike
+// /toggle (which flips), this is fully idempotent — calling it twice
+// leaves the todo in the same completed state. Useful for "Done"
+// button UIs where the client knows the desired end-state and wants
+// to avoid the toggle-double-click race.
+//
+// Returns 200 with the (already-)completed todo, 404 when not found.
+router.post('/:id/complete', (req, res) => {
+  const existing = todos.get(req.params.id);
+  if (!existing) return res.status(404).json({ error: 'Todo not found' });
+  if (existing.completed === true) return res.json(existing); // idempotent fast-path
+  const updated = {
+    ...existing,
+    completed: true,
+    updatedAt: new Date().toISOString(),
+  };
+  todos.set(updated.id, updated);
+  res.json(updated);
+});
+
 // PATCH /api/todos/:id/toggle — flip `completed` and bump updatedAt.
 // Idempotent only against the resulting state, not the input: calling
 // twice returns the row to its original `completed` value. Designed for
