@@ -352,6 +352,24 @@ paths:
                   total:
                     type: integer
                     minimum: 0
+  /api/todos/random:
+    get:
+      summary: Pick a single todo at random
+      description: |
+        Returns one todo selected uniformly at random from the entire
+        store. Useful for "what should I work on next?" decision-aid
+        UIs that want a non-deterministic pick without imposing an
+        ordering. Returns `404` when the store is empty.
+      operationId: getRandomTodo
+      responses:
+        '200':
+          description: A single random todo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Todo'
+        '404':
+          description: No todos available
   /api/todos/{id}/duplicate:
     parameters:
       - in: path

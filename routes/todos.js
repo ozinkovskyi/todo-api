@@ -219,6 +219,18 @@ router.get('/priority-breakdown', (_req, res) => {
   res.json({ ...counts, total: todos.size });
 });
 
+// GET /api/todos/random — return a single random todo, or 404 when the
+// store is empty. Useful for "what should I work on next?" decision-aid
+// UIs that want a non-deterministic pick without imposing an ordering.
+// MUST be registered BEFORE /:id so Express doesn't match "random" as
+// the :id path param.
+router.get('/random', (_req, res) => {
+  if (todos.size === 0) return res.status(404).json({ error: 'No todos available' });
+  const all = [...todos.values()];
+  const pick = all[Math.floor(Math.random() * all.length)];
+  res.json(pick);
+});
+
 // GET /api/todos/:id
 router.get('/:id', (req, res) => {
   const todo = todos.get(req.params.id);
