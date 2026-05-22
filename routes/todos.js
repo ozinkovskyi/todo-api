@@ -91,6 +91,32 @@ router.post('/clear-completed', (_req, res) => {
   res.json({ cleared });
 });
 
+// GET /api/todos/count?completed=true|false — lightweight count endpoint.
+// Returns just a count, optionally filtered by completion state. Cheaper
+// than /stats when the caller only needs a number for a header badge or
+// progress indicator. MUST be registered BEFORE /:id so Express doesn't
+// match "count" as the :id path param.
+//
+// Query:
+//   completed (optional) — "true" or "false". Other values → 400.
+// Returns: { count, completed }
+router.get('/count', (req, res) => {
+  const { completed } = req.query;
+  if (completed !== undefined && completed !== 'true' && completed !== 'false') {
+    return res.status(400).json({ error: "completed must be 'true' or 'false'" });
+  }
+  let count = 0;
+  if (completed === undefined) {
+    count = todos.size;
+  } else {
+    const wantCompleted = completed === 'true';
+    for (const t of todos.values()) {
+      if (t.completed === wantCompleted) count++;
+    }
+  }
+  res.json({ count, completed: completed ?? null });
+});
+
 // GET /api/todos/recent?limit=<n> — most recently created todos in
 // reverse-chronological order. Useful for "What did I add today?"
 // dashboards without paging through the full list. MUST be registered

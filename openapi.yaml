@@ -101,6 +101,40 @@ paths:
                   cleared:
                     type: integer
                     minimum: 0
+  /api/todos/count:
+    get:
+      summary: Lightweight count of todos, optionally filtered by completion
+      description: |
+        Returns just a count — cheaper than `/stats` when the caller
+        only needs a number for a header badge or progress indicator.
+        Optional `completed` query param filters by completion state.
+      operationId: countTodos
+      parameters:
+        - in: query
+          name: completed
+          required: false
+          description: Filter by completion state. Omit for total count.
+          schema:
+            type: string
+            enum: [ 'true', 'false' ]
+      responses:
+        '200':
+          description: Count of matching todos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, completed]
+                properties:
+                  count:
+                    type: integer
+                    minimum: 0
+                  completed:
+                    type: string
+                    nullable: true
+                    enum: [ 'true', 'false', null ]
+        '400':
+          description: Invalid `completed` value
   /api/todos/recent:
     get:
       summary: Most recently created todos in reverse-chronological order
