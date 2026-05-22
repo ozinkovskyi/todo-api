@@ -245,6 +245,43 @@ paths:
           description: Unknown priority value
         '404':
           description: Todo not found
+  /api/todos/{id}/title:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+    patch:
+      summary: Atomic title rename for a todo
+      description: |
+        Updates only the `title` field and bumps `updatedAt`. Useful
+        for inline-edit UIs where sending the full PUT payload is
+        wasteful. Empty / whitespace-only titles are rejected.
+      operationId: setTodoTitle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+      responses:
+        '200':
+          description: Updated todo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Todo'
+        '400':
+          description: Missing or empty title
+        '404':
+          description: Todo not found
   /api/todos/{id}/toggle:
     parameters:
       - in: path
