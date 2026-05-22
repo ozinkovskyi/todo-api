@@ -140,6 +140,29 @@ router.post('/:id/duplicate', (req, res) => {
   res.status(201).json(clone);
 });
 
+// PATCH /api/todos/:id/priority — atomic priority update with bumped
+// updatedAt. Useful for drag-and-drop priority changes where the
+// client doesn't want to round-trip the full Todo payload via PUT.
+// Body: { "priority": "<level>" }. Unknown level → 400, missing
+// todo → 404.
+router.patch('/:id/priority', (req, res) => {
+  const existing = todos.get(req.params.id);
+  if (!existing) return res.status(404).json({ error: 'Todo not found' });
+  const { priority } = req.body ?? {};
+  if (!isValidPriority(priority)) {
+    return res.status(400).json({
+      error: `priority must be one of: ${PRIORITIES.join(', ')}`,
+    });
+  }
+  const updated = {
+    ...existing,
+    priority,
+    updatedAt: new Date().toISOString(),
+  };
+  todos.set(updated.id, updated);
+  res.json(updated);
+});
+
 // PATCH /api/todos/:id/toggle — flip `completed` and bump updatedAt.
 // Idempotent only against the resulting state, not the input: calling
 // twice returns the row to its original `completed` value. Designed for
