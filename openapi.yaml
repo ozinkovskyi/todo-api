@@ -276,6 +276,40 @@ paths:
                 $ref: '#/components/schemas/TodoStats'
         '400':
           description: Invalid priority value
+  /api/todos/priority-breakdown:
+    get:
+      summary: Counts of todos grouped by priority bucket
+      description: |
+        Returns the count of todos in each priority bucket (`low`,
+        `normal`, `high`, `critical`) plus the overall `total`.
+        Cheaper than calling `/stats` four times with different
+        `priority` filters when the caller just needs the distribution
+        for a sidebar chip or pie chart.
+      operationId: getTodoPriorityBreakdown
+      responses:
+        '200':
+          description: Per-priority counts
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [low, normal, high, critical, total]
+                properties:
+                  low:
+                    type: integer
+                    minimum: 0
+                  normal:
+                    type: integer
+                    minimum: 0
+                  high:
+                    type: integer
+                    minimum: 0
+                  critical:
+                    type: integer
+                    minimum: 0
+                  total:
+                    type: integer
+                    minimum: 0
   /api/todos/{id}/duplicate:
     parameters:
       - in: path

@@ -205,6 +205,20 @@ router.get('/search', (req, res) => {
   res.json({ items: matches, count: matches.length, query: q, limit });
 });
 
+// GET /api/todos/priority-breakdown — counts grouped by priority bucket.
+// Returns `{ low, normal, high, critical, total }`. Cheaper than calling
+// /stats four times with different priority filters when a caller just
+// needs the distribution for a sidebar chip / pie chart. MUST be
+// registered BEFORE /:id so Express doesn't match "priority-breakdown"
+// as the :id path param.
+router.get('/priority-breakdown', (_req, res) => {
+  const counts = { low: 0, normal: 0, high: 0, critical: 0 };
+  for (const t of todos.values()) {
+    counts[t.priority]++;
+  }
+  res.json({ ...counts, total: todos.size });
+});
+
 // GET /api/todos/:id
 router.get('/:id', (req, res) => {
   const todo = todos.get(req.params.id);
