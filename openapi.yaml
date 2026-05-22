@@ -81,6 +81,43 @@ paths:
                     type: integer
         '400':
           description: Invalid request body (empty, too large, or per-item validation failed)
+  /api/todos/recent:
+    get:
+      summary: Most recently created todos in reverse-chronological order
+      description: |
+        Returns the N most recently created todos, newest first. Useful
+        for "What did I add today?" dashboards. The optional `limit`
+        caps the returned set (default 10, max 100).
+      operationId: listRecentTodos
+      parameters:
+        - in: query
+          name: limit
+          required: false
+          description: Max number of recent todos to return (1-100, default 10).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Recent todos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, count, limit]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Todo'
+                  count:
+                    type: integer
+                  limit:
+                    type: integer
+        '400':
+          description: limit out of range
   /api/todos/search:
     get:
       summary: Case-insensitive substring search over todo titles
