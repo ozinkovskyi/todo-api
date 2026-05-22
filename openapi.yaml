@@ -81,6 +81,26 @@ paths:
                     type: integer
         '400':
           description: Invalid request body (empty, too large, or per-item validation failed)
+  /api/todos/clear-completed:
+    post:
+      summary: Bulk-remove all completed todos
+      description: |
+        Deletes every todo whose `completed` field is `true`. Returns
+        the count of removed items. Idempotent — running again on an
+        already-cleared set returns `{ cleared: 0 }`.
+      operationId: clearCompletedTodos
+      responses:
+        '200':
+          description: Number of todos cleared
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cleared]
+                properties:
+                  cleared:
+                    type: integer
+                    minimum: 0
   /api/todos/recent:
     get:
       summary: Most recently created todos in reverse-chronological order

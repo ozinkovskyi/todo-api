@@ -73,6 +73,24 @@ router.get('/stats', (req, res) => {
   res.json({ total, completed, pending, completionRate, priority: priority ?? null });
 });
 
+// POST /api/todos/clear-completed — bulk remove all completed todos.
+// Returns the count of todos that were cleared. Useful for the "clear
+// done" affordance common in todo UIs. MUST be registered BEFORE the
+// /:id route (clear-completed must not be matched as the :id param).
+//
+// Returns 200 with { cleared: <count> }. Idempotent: running again
+// when nothing is completed returns { cleared: 0 }.
+router.post('/clear-completed', (_req, res) => {
+  let cleared = 0;
+  for (const [id, todo] of todos.entries()) {
+    if (todo.completed) {
+      todos.delete(id);
+      cleared++;
+    }
+  }
+  res.json({ cleared });
+});
+
 // GET /api/todos/recent?limit=<n> — most recently created todos in
 // reverse-chronological order. Useful for "What did I add today?"
 // dashboards without paging through the full list. MUST be registered
