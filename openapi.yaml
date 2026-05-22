@@ -81,6 +81,53 @@ paths:
                     type: integer
         '400':
           description: Invalid request body (empty, too large, or per-item validation failed)
+  /api/todos/search:
+    get:
+      summary: Case-insensitive substring search over todo titles
+      description: |
+        Returns todos whose `title` contains the `q` substring (case
+        insensitive). Items are ordered oldest-first for stable
+        pagination. The optional `limit` parameter caps the number of
+        returned matches (default 50, max 200).
+      operationId: searchTodos
+      parameters:
+        - in: query
+          name: q
+          required: true
+          description: Non-empty search substring; matched case-insensitively against `title`.
+          schema:
+            type: string
+            minLength: 1
+        - in: query
+          name: limit
+          required: false
+          description: Max number of matches to return (1-200, default 50).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        '200':
+          description: Search results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, count, query, limit]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Todo'
+                  count:
+                    type: integer
+                  query:
+                    type: string
+                  limit:
+                    type: integer
+        '400':
+          description: Missing/empty `q` or `limit` out of range
   /api/todos/stats:
     get:
       summary: Completion summary across todos, optionally filtered by priority

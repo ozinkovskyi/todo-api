@@ -73,6 +73,43 @@ router.get('/stats', (req, res) => {
   res.json({ total, completed, pending, completionRate, priority: priority ?? null });
 });
 
+// GET /api/todos/search?q=<text>&limit=<n> — case-insensitive substring
+// match on the title field. MUST be registered BEFORE the /:id route so
+// Express doesn't match "search" as the :id path param.
+//
+// Query params:
+//   • q     — required, non-empty string; matched as a lowercase substring
+//             against todo.title.
+//   • limit — optional integer in [1, 200]; defaults to 50. Caps the
+//             number of returned matches.
+//
+// Returns the same `{ items, count }` shape as GET /api/todos. Items are
+// ordered oldest-first by createdAt for stable pagination.
+const SEARCH_DEFAULT_LIMIT = 50;
+const SEARCH_MAX_LIMIT = 200;
+router.get('/search', (req, res) => {
+  const { q } = req.query;
+  if (typeof q !== 'string' || q.trim().length === 0) {
+    return res.status(400).json({ error: 'q is required and must be a non-empty string' });
+  }
+  let limit = SEARCH_DEFAULT_LIMIT;
+  if (req.query.limit !== undefined) {
+    const parsed = Number.parseInt(req.query.limit, 10);
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > SEARCH_MAX_LIMIT) {
+      return res.status(400).json({
+        error: `limit must be an integer between 1 and ${SEARCH_MAX_LIMIT}`,
+      });
+    }
+    limit = parsed;
+  }
+  const needle = q.trim().toLowerCase();
+  const matches = [...todos.values()]
+    .filter((t) => t.title.toLowerCase().includes(needle))
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    .slice(0, limit);
+  res.json({ items: matches, count: matches.length, query: q, limit });
+});
+
 // GET /api/todos/:id
 router.get('/:id', (req, res) => {
   const todo = todos.get(req.params.id);
