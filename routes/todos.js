@@ -394,6 +394,39 @@ router.post('/bulk', (req, res) => {
   res.status(201).json({ items: created, count: created.length });
 });
 
+// DELETE /api/todos/bulk — remove many todos in a single request.
+//
+// Body: `{ ids: [<uuid>, ...] }` with 1-100 entries. Returns the count
+// of todos actually deleted plus the subset of ids that weren't found
+// (vs the POST /bulk all-or-nothing model — bulk delete is best-effort
+// per id because "todo already gone" is the desired end state anyway).
+// MUST be registered BEFORE the DELETE /:id route so Express doesn't
+// match "bulk" as the :id path param.
+router.delete('/bulk', (req, res) => {
+  const { ids } = req.body ?? {};
+  if (!Array.isArray(ids)) {
+    return res.status(400).json({ error: 'ids must be an array' });
+  }
+  if (ids.length === 0 || ids.length > 100) {
+    return res.status(400).json({ error: 'ids must contain between 1 and 100 entries' });
+  }
+  for (let i = 0; i < ids.length; i++) {
+    if (typeof ids[i] !== 'string') {
+      return res.status(400).json({ error: `ids[${i}] must be a string` });
+    }
+  }
+  let deleted = 0;
+  const notFound = [];
+  for (const id of ids) {
+    if (todos.delete(id)) {
+      deleted++;
+    } else {
+      notFound.push(id);
+    }
+  }
+  res.json({ deleted, notFound });
+});
+
 // POST /api/todos
 router.post('/', (req, res) => {
   const { title, completed, priority } = req.body ?? {};

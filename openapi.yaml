@@ -52,6 +52,48 @@ paths:
         '400':
           description: Invalid request body
   /api/todos/bulk:
+    delete:
+      summary: Delete many todos in one request (1-100 ids)
+      description: |
+        Best-effort per id. Returns the count of todos actually deleted
+        plus the subset of ids that weren't found. Unlike POST /bulk
+        (all-or-nothing on validation), missing ids are reported but do
+        not fail the request — "todo already gone" is the desired end
+        state anyway. Validates that `ids` is a non-empty array of
+        strings with at most 100 entries.
+      operationId: bulkDeleteTodos
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: Delete result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted, notFound]
+                properties:
+                  deleted:
+                    type: integer
+                    minimum: 0
+                  notFound:
+                    type: array
+                    items:
+                      type: string
+        '400':
+          description: Invalid body (missing ids, wrong type, out of range)
     post:
       summary: Create many todos in one request (1-100 items)
       description: |
