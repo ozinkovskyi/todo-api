@@ -62,6 +62,30 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TodoStats'
+  /api/todos/{id}/toggle:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+    patch:
+      summary: Toggle a todo's completed state
+      description: |
+        Flips `completed` to the opposite of its current value and bumps
+        `updatedAt`. Designed for checkbox-click UIs that don't track
+        the current value before sending an update.
+      operationId: toggleTodo
+      responses:
+        '200':
+          description: Updated todo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Todo'
+        '404':
+          description: Todo not found
   /api/todos/{id}:
     parameters:
       - in: path

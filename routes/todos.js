@@ -68,6 +68,24 @@ router.get('/:id', (req, res) => {
   res.json(todo);
 });
 
+// PATCH /api/todos/:id/toggle — flip `completed` and bump updatedAt.
+// Idempotent only against the resulting state, not the input: calling
+// twice returns the row to its original `completed` value. Designed for
+// the common "checkbox click" UI pattern where the client doesn't want
+// to track the current value before sending an update.
+router.patch('/:id/toggle', (req, res) => {
+  const existing = todos.get(req.params.id);
+  if (!existing) return res.status(404).json({ error: 'Todo not found' });
+
+  const updated = {
+    ...existing,
+    completed: !existing.completed,
+    updatedAt: new Date().toISOString(),
+  };
+  todos.set(updated.id, updated);
+  res.json(updated);
+});
+
 // POST /api/todos
 router.post('/', (req, res) => {
   const { title, completed, priority } = req.body ?? {};
