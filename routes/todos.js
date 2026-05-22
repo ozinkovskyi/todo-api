@@ -117,6 +117,29 @@ router.get('/:id', (req, res) => {
   res.json(todo);
 });
 
+// POST /api/todos/:id/duplicate — clone an existing todo with a fresh id.
+//
+// Copies title, priority, and completed-state. `createdAt`/`updatedAt`
+// are reset to the current time so list ordering surfaces the clone at
+// the bottom. Returns 404 when the source id doesn't exist, 201 with
+// the new todo on success. Useful for "save as template" flows where
+// a user wants to re-run a similar task without retyping it.
+router.post('/:id/duplicate', (req, res) => {
+  const source = todos.get(req.params.id);
+  if (!source) return res.status(404).json({ error: 'Todo not found' });
+  const now = new Date().toISOString();
+  const clone = {
+    id: randomUUID(),
+    title: source.title,
+    completed: source.completed,
+    priority: source.priority,
+    createdAt: now,
+    updatedAt: now,
+  };
+  todos.set(clone.id, clone);
+  res.status(201).json(clone);
+});
+
 // PATCH /api/todos/:id/toggle — flip `completed` and bump updatedAt.
 // Idempotent only against the resulting state, not the input: calling
 // twice returns the row to its original `completed` value. Designed for

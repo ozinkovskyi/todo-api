@@ -148,6 +148,30 @@ paths:
                 $ref: '#/components/schemas/TodoStats'
         '400':
           description: Invalid priority value
+  /api/todos/{id}/duplicate:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      summary: Duplicate an existing todo with a fresh id
+      description: |
+        Clones `title`, `completed`, and `priority` from the source todo
+        into a new row with a fresh id and reset `createdAt`/`updatedAt`.
+        Useful for "save as template" flows.
+      operationId: duplicateTodo
+      responses:
+        '201':
+          description: Created clone
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Todo'
+        '404':
+          description: Source todo not found
   /api/todos/{id}/toggle:
     parameters:
       - in: path
