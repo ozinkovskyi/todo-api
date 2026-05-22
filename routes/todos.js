@@ -86,6 +86,50 @@ router.patch('/:id/toggle', (req, res) => {
   res.json(updated);
 });
 
+// POST /api/todos/bulk — create many todos in a single request.
+//
+// Accepts an array of TodoCreate payloads (1-100 items). All items must
+// validate before any are inserted (atomic-on-input): if even one item
+// fails validation, the entire request is rejected with 400 and nothing
+// is created. On success returns the created todos in the same order
+// as the input.
+router.post('/bulk', (req, res) => {
+  const { items } = req.body ?? {};
+  if (!Array.isArray(items)) {
+    return res.status(400).json({ error: 'items must be an array' });
+  }
+  if (items.length === 0 || items.length > 100) {
+    return res.status(400).json({ error: 'items must contain between 1 and 100 entries' });
+  }
+  for (let i = 0; i < items.length; i++) {
+    const { title, priority } = items[i] ?? {};
+    if (typeof title !== 'string' || title.trim().length === 0) {
+      return res.status(400).json({
+        error: `items[${i}].title is required and must be a non-empty string`,
+      });
+    }
+    if (priority !== undefined && !isValidPriority(priority)) {
+      return res.status(400).json({
+        error: `items[${i}].priority must be one of: ${PRIORITIES.join(', ')}`,
+      });
+    }
+  }
+  const now = new Date().toISOString();
+  const created = items.map(({ title, completed, priority }) => {
+    const todo = {
+      id: randomUUID(),
+      title: title.trim(),
+      completed: Boolean(completed),
+      priority: priority ?? DEFAULT_PRIORITY,
+      createdAt: now,
+      updatedAt: now,
+    };
+    todos.set(todo.id, todo);
+    return todo;
+  });
+  res.status(201).json({ items: created, count: created.length });
+});
+
 // POST /api/todos
 router.post('/', (req, res) => {
   const { title, completed, priority } = req.body ?? {};

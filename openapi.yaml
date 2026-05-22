@@ -51,6 +51,36 @@ paths:
                 $ref: '#/components/schemas/Todo'
         '400':
           description: Invalid request body
+  /api/todos/bulk:
+    post:
+      summary: Create many todos in one request (1-100 items)
+      description: |
+        Atomic-on-input: every item must validate before any is created.
+        Returns the created todos in the same order as the input.
+      operationId: bulkCreateTodos
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TodoBulkCreate'
+      responses:
+        '201':
+          description: Created todos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, count]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Todo'
+                  count:
+                    type: integer
+        '400':
+          description: Invalid request body (empty, too large, or per-item validation failed)
   /api/todos/stats:
     get:
       summary: Completion summary across all todos
@@ -184,6 +214,16 @@ components:
           type: boolean
         priority:
           $ref: '#/components/schemas/Priority'
+    TodoBulkCreate:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/TodoCreate'
     TodoStats:
       type: object
       required: [total, completed, pending, completionRate]
