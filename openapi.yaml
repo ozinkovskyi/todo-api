@@ -83,8 +83,15 @@ paths:
           description: Invalid request body (empty, too large, or per-item validation failed)
   /api/todos/stats:
     get:
-      summary: Completion summary across all todos
+      summary: Completion summary across todos, optionally filtered by priority
       operationId: getTodoStats
+      parameters:
+        - in: query
+          name: priority
+          required: false
+          description: Scope the stats to todos of this priority level only.
+          schema:
+            $ref: '#/components/schemas/Priority'
       responses:
         '200':
           description: Aggregate completion statistics
@@ -92,6 +99,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TodoStats'
+        '400':
+          description: Invalid priority value
   /api/todos/{id}/toggle:
     parameters:
       - in: path

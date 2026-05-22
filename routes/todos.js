@@ -49,16 +49,28 @@ router.get('/', (req, res) => {
   res.json({ items, count: items.length });
 });
 
-// GET /api/todos/stats — completion summary across all todos.
+// GET /api/todos/stats?priority=critical — completion summary across todos.
 // MUST be registered BEFORE the /:id route, otherwise Express matches
 // "stats" as the :id path param and returns 404.
-router.get('/stats', (_req, res) => {
-  const items = [...todos.values()];
+//
+// Optional `priority` query param scopes the stats to a specific priority
+// level. Omitted → stats over all todos. Unknown value → 400.
+router.get('/stats', (req, res) => {
+  const { priority } = req.query;
+  if (priority !== undefined && !isValidPriority(priority)) {
+    return res.status(400).json({
+      error: `priority must be one of: ${PRIORITIES.join(', ')}`,
+    });
+  }
+  let items = [...todos.values()];
+  if (priority !== undefined) {
+    items = items.filter((t) => t.priority === priority);
+  }
   const total = items.length;
   const completed = items.filter((t) => t.completed).length;
   const pending = total - completed;
   const completionRate = total === 0 ? 0 : completed / total;
-  res.json({ total, completed, pending, completionRate });
+  res.json({ total, completed, pending, completionRate, priority: priority ?? null });
 });
 
 // GET /api/todos/:id
