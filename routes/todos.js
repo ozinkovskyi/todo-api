@@ -117,6 +117,32 @@ router.get('/count', (req, res) => {
   res.json({ count, completed: completed ?? null });
 });
 
+// GET /api/todos/oldest?limit=<n> — chronologically oldest todos first.
+// Symmetric to /recent. Useful for "this has been sitting in your list
+// the longest" surfaces (oldest-pending alerts, weekly cleanup nudges).
+// MUST be registered BEFORE /:id so Express doesn't match "oldest" as
+// the :id path param.
+//
+// Optional `limit` integer in [1, 100], defaults to 10.
+const OLDEST_DEFAULT_LIMIT = 10;
+const OLDEST_MAX_LIMIT = 100;
+router.get('/oldest', (req, res) => {
+  let limit = OLDEST_DEFAULT_LIMIT;
+  if (req.query.limit !== undefined) {
+    const parsed = Number.parseInt(req.query.limit, 10);
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > OLDEST_MAX_LIMIT) {
+      return res.status(400).json({
+        error: `limit must be an integer between 1 and ${OLDEST_MAX_LIMIT}`,
+      });
+    }
+    limit = parsed;
+  }
+  const items = [...todos.values()]
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt)) // oldest first
+    .slice(0, limit);
+  res.json({ items, count: items.length, limit });
+});
+
 // GET /api/todos/recent?limit=<n> — most recently created todos in
 // reverse-chronological order. Useful for "What did I add today?"
 // dashboards without paging through the full list. MUST be registered

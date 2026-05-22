@@ -135,6 +135,43 @@ paths:
                     enum: [ 'true', 'false', null ]
         '400':
           description: Invalid `completed` value
+  /api/todos/oldest:
+    get:
+      summary: Chronologically oldest todos first
+      description: |
+        Returns the N oldest todos by `createdAt`. Symmetric to `/recent`.
+        Useful for "longest-pending" alerts and weekly cleanup nudges.
+        Optional `limit` caps the result set (default 10, max 100).
+      operationId: listOldestTodos
+      parameters:
+        - in: query
+          name: limit
+          required: false
+          description: Max number of oldest todos to return (1-100, default 10).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Oldest todos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, count, limit]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Todo'
+                  count:
+                    type: integer
+                  limit:
+                    type: integer
+        '400':
+          description: limit out of range
   /api/todos/recent:
     get:
       summary: Most recently created todos in reverse-chronological order
