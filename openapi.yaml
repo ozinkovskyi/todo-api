@@ -370,6 +370,52 @@ paths:
                 $ref: '#/components/schemas/Todo'
         '404':
           description: No todos available
+  /api/todos/due-soon:
+    get:
+      summary: List todos due within the next N days
+      description: |
+        Returns todos whose `dueDate` falls within the next `withinDays`
+        days, sorted earliest-deadline-first. Completed todos and todos
+        without a `dueDate` are excluded by default — pass
+        `includeCompleted=true` to include done items.
+      operationId: listDueSoon
+      parameters:
+        - in: query
+          name: withinDays
+          required: false
+          description: Look-ahead window in days. Defaults to 7. Max 365.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 365
+            default: 7
+        - in: query
+          name: includeCompleted
+          required: false
+          description: When `true`, include completed todos in the result.
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Array of upcoming todos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Todo'
+                  count:
+                    type: integer
+                  withinDays:
+                    type: integer
+                  includeCompleted:
+                    type: boolean
+        '400':
+          description: Invalid `withinDays` value
   /api/todos/{id}/duplicate:
     parameters:
       - in: path
@@ -612,6 +658,14 @@ components:
           type: boolean
         priority:
           $ref: '#/components/schemas/Priority'
+        dueDate:
+          type: string
+          format: date-time
+          nullable: true
+          description: |
+            Optional deadline for the todo. `null` when the user hasn't
+            set one. Used by `GET /api/todos/due-soon` to surface
+            upcoming work.
         createdAt:
           type: string
           format: date-time
@@ -631,6 +685,10 @@ components:
         priority:
           $ref: '#/components/schemas/Priority'
           default: normal
+        dueDate:
+          type: string
+          format: date-time
+          nullable: true
     TodoUpdate:
       type: object
       properties:
@@ -641,6 +699,10 @@ components:
           type: boolean
         priority:
           $ref: '#/components/schemas/Priority'
+        dueDate:
+          type: string
+          format: date-time
+          nullable: true
     TodoBulkCreate:
       type: object
       required: [items]

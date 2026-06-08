@@ -15,14 +15,28 @@ function isValidPriority(value) {
   return typeof value === 'string' && PRIORITIES.includes(value);
 }
 
+// Optional ISO-8601 due date — `null` when the user hasn't set one.
+// We validate by re-parsing through Date; anything that produces NaN
+// or doesn't round-trip the ISO string is rejected. This catches
+// "2026-13-45" and other "looks plausible but invalid" inputs that
+// regex validation misses.
+function isValidDueDate(value) {
+  if (value === null || value === undefined) return true;
+  if (typeof value !== 'string') return false;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return false;
+  return parsed.toISOString() === new Date(value).toISOString();
+}
+
 // Seed two items so GET /api/todos returns something on first hit.
-const seed = (title, priority = DEFAULT_PRIORITY) => {
+const seed = (title, priority = DEFAULT_PRIORITY, dueDate = null) => {
   const id = randomUUID();
   todos.set(id, {
     id,
     title,
     completed: false,
     priority,
+    dueDate,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   });
@@ -229,6 +243,49 @@ router.get('/random', (_req, res) => {
   const all = [...todos.values()];
   const pick = all[Math.floor(Math.random() * all.length)];
   res.json(pick);
+});
+
+// GET /api/todos/due-soon?withinDays=7
+//
+// Returns todos whose `dueDate` falls within the next `withinDays` days
+// (default 7, max 365). Excludes completed todos by default so the result
+// answers "what's coming up that I still need to do". Todos with no
+// dueDate are excluded — there's no sensible way to order "never-due"
+// items relative to dated ones.
+//
+// Sorted oldest-deadline-first so the most urgent items come first.
+// MUST be registered BEFORE /:id so "due-soon" isn't matched as :id.
+const DUE_SOON_DEFAULT_DAYS = 7;
+const DUE_SOON_MAX_DAYS = 365;
+router.get('/due-soon', (req, res) => {
+  const { withinDays, includeCompleted } = req.query;
+  let days = DUE_SOON_DEFAULT_DAYS;
+  if (withinDays !== undefined) {
+    const parsed = Number.parseInt(withinDays, 10);
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > DUE_SOON_MAX_DAYS) {
+      return res.status(400).json({
+        error: `withinDays must be an integer between 1 and ${DUE_SOON_MAX_DAYS}`,
+      });
+    }
+    days = parsed;
+  }
+  const includeDone = includeCompleted === 'true';
+  const now = Date.now();
+  const cutoff = now + days * 24 * 60 * 60 * 1000;
+  const items = [...todos.values()]
+    .filter((t) => t.dueDate != null)
+    .filter((t) => includeDone || !t.completed)
+    .filter((t) => {
+      const due = new Date(t.dueDate).getTime();
+      return due >= now && due <= cutoff;
+    })
+    .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime());
+  res.json({
+    items,
+    count: items.length,
+    withinDays: days,
+    includeCompleted: includeDone,
+  });
 });
 
 // GET /api/todos/:id
@@ -441,7 +498,7 @@ router.delete('/bulk', (req, res) => {
 
 // POST /api/todos
 router.post('/', (req, res) => {
-  const { title, completed, priority } = req.body ?? {};
+  const { title, completed, priority, dueDate } = req.body ?? {};
   if (typeof title !== 'string' || title.trim().length === 0) {
     return res.status(400).json({ error: 'title is required and must be a non-empty string' });
   }
@@ -450,12 +507,16 @@ router.post('/', (req, res) => {
       error: `priority must be one of: ${PRIORITIES.join(', ')}`,
     });
   }
+  if (dueDate !== undefined && !isValidDueDate(dueDate)) {
+    return res.status(400).json({ error: 'dueDate must be an ISO-8601 date-time string or null' });
+  }
   const now = new Date().toISOString();
   const todo = {
     id: randomUUID(),
     title: title.trim(),
     completed: Boolean(completed),
     priority: priority ?? DEFAULT_PRIORITY,
+    dueDate: dueDate ?? null,
     createdAt: now,
     updatedAt: now,
   };
